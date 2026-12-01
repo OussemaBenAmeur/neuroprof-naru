@@ -62,7 +62,7 @@ final class SessionService implements AutoCloseable {
         var chat = object("id",id,"title",title,"version",1,"createdAt",now,"updatedAt",now,"messages",array());
         if ("practice".equals(text(input,"kind"))) chat.put("kind","practice");
         return store.write(tx -> {
-            var strong = ModelSelection.tier(tx,"strong",defaultModel);
+            var strong = ModelSelection.tier(tx,"strong",runtime,defaultModel);
             if (strong != null) chat.set("settings",strong);
             var picks = input.at("/graphContext/propositions").valueStream()
                     .filter(p -> p.path("id").isString() && p.path("name").isString() && p.path("statement").isString())
@@ -158,7 +158,7 @@ final class SessionService implements AutoCloseable {
                 chat = require(tx,id);
             }
             boolean sibling = new Transcript(chat).accept(chat,input);
-            if (!sibling) ModelSelection.require(runtime,ModelSelection.resolve(tx,"strong",defaultModel,chat.path("settings")),"strong");
+            if (!sibling) ModelSelection.require(runtime,ModelSelection.resolve(tx,"strong",runtime,defaultModel,chat.path("settings")),"strong");
             chat.put("updatedAt",Instant.now().toString());
             jobs.deliver(tx,chat);
             if (!sibling) {
@@ -185,7 +185,7 @@ final class SessionService implements AutoCloseable {
         String role = LessonTools.role(chat);
         var conf = tx.get("settings","current");
         var tools = LessonTools.ROLES.get(role).stream().filter(n -> conf == null || conf.at("/agent/tools").path(n).asBoolean(true)).toList();
-        var selected = ModelSelection.require(runtime,ModelSelection.resolve(tx,"strong",defaultModel,chat.path("settings")),"strong");
+        var selected = ModelSelection.require(runtime,ModelSelection.resolve(tx,"strong",runtime,defaultModel,chat.path("settings")),"strong");
         return new LessonRuntime.Request(text(chat,"id"),run.owner,text(selected.path("model"),"provider"),text(selected.path("model"),"id"),settings.prompt(tx,role),tools,chat);
     }
 

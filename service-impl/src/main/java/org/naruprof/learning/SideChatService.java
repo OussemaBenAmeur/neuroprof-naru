@@ -183,7 +183,7 @@ final class SideChatService implements AutoCloseable {
         } else if (messages.isEmpty() || !(text(messages.get(messages.size()-1),"role").equals("user") || messages.get(messages.size()-1).has("error"))) {
             throw new Refusal(409,"Nothing to retry");
         }
-        var selected = ModelSelection.require(runtime,ModelSelection.resolve(tx,"strong",defaultModel,chat.path("settings"),
+        var selected = ModelSelection.require(runtime,ModelSelection.resolve(tx,"strong",runtime,defaultModel,chat.path("settings"),
                 ModelSelection.agent(tx,"sideQuestion")),"strong");
         String model = text(selected.path("model"),"id"), provider = text(selected.path("model"),"provider");
         var context = array();

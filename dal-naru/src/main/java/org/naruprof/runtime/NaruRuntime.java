@@ -25,34 +25,45 @@ public final class NaruRuntime implements LessonRuntime, AutoCloseable {
     private final NaruAgentImpl agent;
     private final Path root;
     private final ModelTransport transport;
-    private org.naruprof.ports.KeyStore keys;
+    private final org.naruprof.ports.KeyStore keys;
+    private final String defaultProvider;
     private final Map<String,ModelTransport> providers = new ConcurrentHashMap<>();
 
 
     public NaruRuntime(Path root,URI endpoint,String key,org.naruprof.ports.KeyStore keys) throws Exception {
-        this(root,endpoint,key);
-        this.keys = keys;
+        this(root,endpoint,key,keys,"learning");
+    }
+    public NaruRuntime(Path root,URI endpoint,String key,org.naruprof.ports.KeyStore keys,String defaultProvider) throws Exception {
+        this(root,endpoint == null ? null : ModelTransport.http(endpoint,key),keys,defaultProvider);
     }
     private String keyName(String provider) {
         return switch (provider) { case "openrouter" -> "OPENROUTER_API_KEY"; case "openai" -> "OPENAI_API_KEY"; default -> null; };
     }
+    private String endpointProvider() {
+        return "ollama".equals(defaultProvider) ? "ollama" : "learning";
+    }
     public boolean configured(String provider) {
-        if ("learning".equals(provider)) return transport != null;
+        if (endpointProvider().equals(provider)) return transport != null;
         return keys != null && keyName(provider) != null && keys.resolve(keyName(provider)) != null;
     }
     private ModelTransport binding(String provider) {
-        if ("learning".equals(provider)) return Objects.requireNonNull(transport);
+        if (endpointProvider().equals(provider)) return Objects.requireNonNull(transport);
         if (!configured(provider)) throw new IllegalStateException("No configured model transport");
         return providers.computeIfAbsent(provider,id -> ModelTransport.http(
                 URI.create(id.equals("openai") ? "https://api.openai.com/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions"),
                 () -> keys.resolve(keyName(id))));
     }
     public NaruRuntime(Path root, URI endpoint, String key) throws Exception {
-        this(root, endpoint == null ? null : ModelTransport.http(endpoint, key));
+        this(root,endpoint,key,null);
     }
     NaruRuntime(Path root, ModelTransport transport) throws Exception {
+        this(root,transport,null,"learning");
+    }
+    private NaruRuntime(Path root,ModelTransport transport,org.naruprof.ports.KeyStore keys,String defaultProvider) throws Exception {
         this.root = root.toAbsolutePath();
         this.transport = transport;
+        this.keys = keys;
+        this.defaultProvider = defaultProvider;
         Files.createDirectories(root);
         workspace = Objects.requireNonNull(Nuts.openWorkspace("--workspace=" + root.resolve("nuts").toAbsolutePath(),
                 "--standalone","--embedded","--offline","-y"));
@@ -65,6 +76,7 @@ public final class NaruRuntime implements LessonRuntime, AutoCloseable {
     }
     public boolean ready() { return workspace != null; }
     public boolean configured() { return transport != null; }
+    public String defaultProvider() { return defaultProvider; }
     public void close() { workspace.close(); }
 
     public ObjectNode respond(Request req, BooleanSupplier aborted, Consumer<ObjectNode> partial) throws Exception {
@@ -141,7 +153,11 @@ public final class NaruRuntime implements LessonRuntime, AutoCloseable {
     }
     private record RoleTool(String name) implements NaruTool {
         public Set<String> tags() { return Set.of("learning"); }
-        public String getDescription(NaruTask t) { return "Lesson tool " + name; }
+        public String getDescription(NaruTask t) {
+            if (Set.of("probe","quiz").contains(name))
+                return "Ask a graded multiple-choice question. Each option's label is the full answer text shown to the learner; value is a short stable ID (a, b, c, d). correctAnswer must equal one option value. Never put answer text in value or a placeholder in label.";
+            return "Lesson tool " + name;
+        }
         public NaruToolDefinition getDefinition(NaruTask t) { return new NaruToolDefinition(name,getDescription(t)); }
         public String execute(NaruToolCallContext ctx) {
             for (var key : ToolSchemas.forTool(name).path("required"))

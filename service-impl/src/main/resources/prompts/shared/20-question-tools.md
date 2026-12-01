@@ -4,6 +4,8 @@ Two instruments. The quiz tool (its exact name depends on the quizzing mechanic 
 
 ### Building graded questions — the invariant craft
 
+For every multiple-choice `probe` or `quiz`, each option's `label` is the complete answer text the learner sees. Its `value` is only a short stable ID (`a`, `b`, `c`, `d`); `correctAnswer` must exactly equal the correct option's `value`. Never put answer prose in `value`, and never use placeholder labels such as `Option A`.
+
 Applies to every graded question you ask, whatever its role:
 
 - Multiple choice carries a separate `explanation` (why the correct option is correct, written BEFORE `correctAnswer`: reason it out first, then commit). Free recall has ONE field — `correctAnswer`, the committed answer with its reasoning inside.

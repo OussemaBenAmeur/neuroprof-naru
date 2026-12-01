@@ -49,7 +49,8 @@ public class Application {
     @Bean ProtectedKeys keys(Path directory,Environment environment) { return new ProtectedKeys(Path.of(environment.getProperty("LH_AUTH_FILE",directory.resolve("auth.json").toString()))); }
     @Bean NaruRuntime runtime(Path directory,ProtectedKeys keys,Environment environment) throws Exception {
         String endpoint = environment.getProperty("NARUPROF_MODEL_URL");
-        return new NaruRuntime(directory.resolve("runtime"), endpoint == null ? null : URI.create(endpoint), environment.getProperty("NARUPROF_MODEL_TOKEN"),keys);
+        return new NaruRuntime(directory.resolve("runtime"), endpoint == null ? null : URI.create(endpoint),
+                environment.getProperty("NARUPROF_MODEL_TOKEN"),keys,environment.getProperty("NARUPROF_MODEL_PROVIDER","learning"));
     }
     @Bean LearningModule learning(JpaProfile store,NaruRuntime runtime,ProtectedKeys keys,Environment environment) { return new LearningModule(store,runtime,environment.getProperty("NARUPROF_MODEL_ID"),keys,new PopplerNotesPdf(),new DeepgramDictation(keys)); }
     @Bean LearningController controller(Learning learning) { return new LearningController(learning); }

@@ -1,6 +1,6 @@
 # NaruProf NARU
 
-Private learning engine for the Vert.x HTTP relay and the Ditto projection consumer. The Spring Boot assembly uses the supplied NARU snapshot, a Nuts workspace rooted under the profile directory, and file-backed H2 through JPA. The HTTP and gRPC listeners have separate service credentials. [Integration contract](../implementation-prompts/contracts/integration-v1.md) · [Compatibility matrix](COMPATIBILITY.md) · [Presentation guide](DEMO.md)
+Private learning engine for the Vert.x HTTP relay and the Ditto projection consumer. The Spring Boot assembly uses the bundled NARU snapshot, a Nuts workspace rooted under the profile directory, and file-backed H2 through JPA. The HTTP and gRPC listeners have separate service credentials. [Integration contract](../../implementation-prompts/contracts/integration-v1.md) · [Compatibility matrix](COMPATIBILITY.md)
 
 | Component | Version |
 | --- | --- |
@@ -15,6 +15,8 @@ Private learning engine for the Vert.x HTTP relay and the Ditto projection consu
 | LearnHarness baseline | `cb25c8e49b85eed9e78315584731cad73a0118a6` |
 
 ## Build and launch
+
+From the workspace root, use `./start.sh` to connect Tailscale and launch NaruProf with its configured model. Edit [naruprof.env](../../naruprof.env) to change the default Ollama provider or Qwen model. See the [local stack setup](../../endpoints/README.md#start-the-local-stack) for the private profile settings.
 
 Use JDK 25 and Maven 3.9+ with access to Maven Central. Python 3 runs the scripted provider. Poppler supplies `pdfinfo` and `pdftotext` for PDF imports. Node.js runs the desktop helper fixture.
 

@@ -156,7 +156,7 @@ final class GraphExtraction implements AutoCloseable {
         return new Models(model(tx,"extractor"),model(tx,"auditor"));
     }
     private Model model(ProfileStore.View tx,String role) {
-        var selected = ModelSelection.require(runtime,ModelSelection.resolve(tx,"cheap",defaultModel,ModelSelection.agent(tx,role)),"cheap");
+        var selected = ModelSelection.require(runtime,ModelSelection.resolve(tx,"cheap",runtime,defaultModel,ModelSelection.agent(tx,role)),"cheap");
         return new Model(text(selected.path("model"),"provider"),text(selected.path("model"),"id"));
     }
 

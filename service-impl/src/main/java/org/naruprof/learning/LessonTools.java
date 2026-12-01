@@ -33,6 +33,10 @@ final class LessonTools {
                 if (!approved.contains(tool)) throw new IllegalArgumentException("Tool outside role");
                 if (Transcript.QUESTIONS.contains(tool)) {
                     if (text(args,"question").isBlank()) throw new IllegalArgumentException("Question text required");
+                    if (Set.of("probe","quiz").contains(tool)) {
+                        String issue = multipleChoiceIssue(args);
+                        if (issue != null) throw new IllegalArgumentException(issue);
+                    }
                     if (Set.of("quiz","explain").contains(tool) && chat.at("/tree/nodes").valueStream()
                             .noneMatch(n -> text(n,"id").equals(text(args,"nodeId")))) throw new IllegalArgumentException("Unknown plan node");
                     pending = true;
@@ -82,5 +86,23 @@ final class LessonTools {
             }
         }
         return follow && !pending;
+    }
+
+    private static String multipleChoiceIssue(JsonNode args) {
+        JsonNode options = args.path("options");
+        if (!options.isArray() || options.size() < 2) return "A multiple-choice question needs at least two options with learner-facing labels and short IDs.";
+        Set<String> ids = new HashSet<>();
+        Set<String> labels = new HashSet<>();
+        for (JsonNode option : options) {
+            String label = text(option,"label").trim();
+            String value = text(option,"value").trim();
+            if (label.isEmpty() || value.isEmpty()) return "Every option needs a non-empty learner-facing label and short stable ID.";
+            if (!value.matches("[A-Za-z0-9_-]{1,32}")) return "Option value must be a short stable ID such as a, b, c, or d; put the full answer text in label.";
+            if (label.matches("(?i)option\\s+[a-z0-9]+")) return "Option label is a placeholder. Put the complete answer text shown to the learner in label, and keep value as its short ID.";
+            if (!ids.add(value)) return "Option values must be unique IDs.";
+            if (!labels.add(label)) return "Option labels must contain distinct answer text.";
+        }
+        if (!ids.contains(text(args,"correctAnswer").trim())) return "correctAnswer must exactly match one option's short value ID, not its label.";
+        return null;
     }
 }

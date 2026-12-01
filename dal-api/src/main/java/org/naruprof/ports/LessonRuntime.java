@@ -14,5 +14,6 @@ public interface LessonRuntime {
     boolean ready();
     boolean configured();
     default boolean configured(String provider) { return configured(); }
+    default String defaultProvider() { return "learning"; }
     ObjectNode respond(Request request, BooleanSupplier aborted, Consumer<ObjectNode> partial) throws Exception;
 }

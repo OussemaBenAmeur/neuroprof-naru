@@ -20,8 +20,15 @@ final class ToolSchemas {
         if (Set.of("quiz","explain").contains(name)) { required.add("nodeId"); required.add("type"); }
         var properties = object();
         for (String field : required) properties.set(field, switch (field) {
-            case "options" -> object("type","array","items", object("type","object","properties",
-                    object("label",object("type","string"),"value",object("type","string")), "required",List.of("label","value")));
+            case "options" -> object("type","array","minItems",2,"description",
+                    "Multiple-choice options. For each option, label is the complete learner-facing answer text; value is only a short stable ID such as a, b, c, or d. Never put answer prose in value or a placeholder such as Option A in label.",
+                    "items", object("type","object","properties",
+                    object("label",object("type","string","description","Complete answer text shown to the learner. Do not use placeholders such as Option A."),
+                            "value",object("type","string","description","Short stable ID only, such as a, b, c, or d; never the answer text.","pattern","^[A-Za-z0-9_-]{1,32}$")), "required",List.of("label","value")));
+            case "correctAnswer" -> Set.of("probe","quiz").contains(name)
+                    ? object("type","string","description",
+                            "The short ID in exactly one option's value field; never the learner-facing label.")
+                    : object("type","string");
             case "assessment" -> object("type","object","properties",object("strands",object("type","array","items",
                     object("type","object","properties",object("strand",object("type","string"),"assessment",object("type","string")))),
                     "summary",object("type","string")), "required",List.of("strands"));
